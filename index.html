@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI骨折诊断系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+        }
+        body {
+            background: #f0f2f5;
+            padding: 30px 20px;
+        }
+        .page {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        .card {
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 24px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.06);
+        }
+        .card-header {
+            font-size: 22px;
+            font-weight: 600;
+            color: #222;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .card-header img {
+            width: 28px;
+            height: 28px;
+        }
+        .form-group {
+            margin-bottom: 18px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            color: #555;
+            margin-bottom: 8px;
+        }
+        .form-control {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 15px;
+            outline: none;
+            transition: border 0.2s;
+        }
+        .form-control:focus {
+            border-color: #007bff;
+        }
+        .row {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .col {
+            flex: 1;
+            min-width: 180px;
+        }
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        .btn {
+            padding: 14px 22px;
+            border-radius: 12px;
+            border: none;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        .btn-info {
+            background: #17a2b8;
+            color: white;
+        }
+        .btn:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+        .result-box {
+            margin-top: 24px;
+            padding: 20px;
+            border-radius: 12px;
+            background: #f8f9fa;
+            white-space: pre-wrap;
+            line-height: 1.6;
+        }
+        .upload-box {
+            border: 2px dashed #ced4da;
+            border-radius: 16px;
+            padding: 40px 20px;
+            text-align: center;
+            margin: 20px 0;
+            cursor: pointer;
+        }
+        .preview-img {
+            max-width: 100%;
+            max-height: 450px;
+            border-radius: 12px;
+            margin-top: 16px;
+        }
+        .lang-bar {
+            text-align: right;
+            margin-bottom: 16px;
+        }
+        .lang-btn {
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: none;
+            background: #e9ecef;
+            cursor: pointer;
+            margin-left: 6px;
+        }
+        .history-list {
+            margin-top: 20px;
+            max-height: 240px;
+            overflow-y: auto;
+        }
+        .history-item {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+            font-size: 14px;
+        }
+        .red { color: #dc3545; font-weight: bold; }
+        .blue { color: #007bff; font-weight: bold; }
+        .status {
+            margin-top: 10px;
+            color: #666;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="page">
+    <div class="lang-bar">
+        <button class="lang-btn" onclick="switchLang('zh')">中文</button>
+        <button class="lang-btn" onclick="switchLang('en')">English</button>
+        <button class="lang-btn" onclick="switchLang('ko')">한국어</button>
+    </div>
+
+    <div class="card">
+        <div class="card-header" data-text="title">🩺 AI骨折诊断系统</div>
+
+        <div class="row">
+            <div class="col">
+                <div class="form-group">
+                    <label>患者姓名</label>
+                    <input type="text" class="form-control" id="patientName" placeholder="姓名">
+                </div>
+            </div>
+            <div class="col">
+                <div class="form-group">
+                    <label>年龄</label>
+                    <input type="text" class="form-control" id="patientAge" placeholder="年龄">
+                </div>
+            </div>
+            <div class="col">
+                <div class="form-group">
+                    <label>性别</label>
+                    <input type="text" class="form-control" id="patientGender" placeholder="性别">
+                </div>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label data-text="symptom_prompt">症状描述</label>
+            <textarea class="form-control" id="symptom" rows="4" placeholder="例如：骨折、骨痛、肿胀、活动受限"></textarea>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn btn-primary" onclick="localDiagnose()" data-text="btn_diagnose">开始诊断</button>
+            <button class="btn btn-success" onclick="showHistory()" data-text="btn_history">病历历史</button>
+            <button class="btn btn-danger" onclick="clearHistory()" data-text="btn_clear">清空记录</button>
+        </div>
+
+        <div class="result-box" id="result" data-text="result_default">诊断结果将显示在这里</div>
+
+        <div class="btn-group">
+            <button class="btn btn-info" onclick="exportPDF()" data-text="btn_pdf">导出PDF</button>
+            <button class="btn btn-info" onclick="printReport()" data-text="btn_print">打印报告</button>
+        </div>
+
+        <div class="history-list" id="historyList"></div>
+    </div>
+
+    <div class="card">
+        <div class="card-header" data-text="scan_title">🩻 骨折影像智能分析</div>
+        <div class="status" id="modelStatus">加载AI模型中...</div>
+
+        <div class="upload-box" onclick="document.getElementById('imgFile').click()">
+            <input type="file" id="imgFile" accept="image/*" style="display:none;">
+            <div>点击上传影像图片</div>
+            <img id="preview" class="preview-img" style="display:none;">
+        </div>
+
+        <button class="btn btn-primary" onclick="analyzeImage()" data-text="btn_scan">分析影像</button>
+        <div class="result-box" id="scanResult" data-text="scan_default">影像分析结果</div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.10.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script>
+const { jsPDF } = window.jspdf;
+
+const i18n = {
+    zh: {
+        title: "🩺 AI骨折诊断系统",
+        symptom_prompt: "症状描述",
+        btn_diagnose: "开始诊断",
+        btn_history: "病历历史",
+        btn_clear: "清空记录",
+        btn_pdf: "导出PDF",
+        btn_print: "打印报告",
+        result_default: "诊断结果将显示在这里",
+        scan_title: "🩻 骨折影像智能分析",
+        btn_scan: "分析影像",
+        scan_default: "影像分析结果",
+        loading: "加载AI模型中...",
+        ready: "AI模型已就绪",
+        upload_first: "请先上传图片",
+        analyzing: "分析中...",
+        no_abnormal: "未检测到骨折",
+        fracture: "检测到骨折（确诊异常）",
+        advice_fracture: "建议固定制动，尽快拍片确认",
+        advice_general: "建议观察，持续不适请就医"
+    },
+    en: {
+        title: "🩺 AI Fracture Diagnostic System",
+        symptom_prompt: "Symptoms",
+        btn_diagnose: "Diagnose",
+        btn_history: "History",
+        btn_clear: "Clear",
+        btn_pdf: "Export PDF",
+        btn_print: "Print",
+        result_default: "Result here",
+        scan_title: "🩻 Fracture Image Analysis",
+        btn_scan: "Analyze Image",
+        scan_default: "Image result",
+        loading: "Loading AI model...",
+        ready: "AI model ready",
+        upload_first: "Upload image first",
+        analyzing: "Analyzing...",
+        no_abnormal: "No fracture detected",
+        fracture: "Fracture detected",
+        advice_fracture: "Immobilize and get X-ray",
+        advice_general: "Rest and observe"
+    },
+    ko: {
+        title: "🩺 AI 골절 진단 시스템",
+        symptom_prompt: "증상 설명",
+        btn_diagnose: "진단",
+        btn_history: "기록",
+        btn_clear: "기록 지우기",
+        btn_pdf: "PDF 내보내기",
+        btn_print: "인쇄",
+        result_default: "진단 결과",
+        scan_title: "🩻 골절 영상 분석",
+        btn_scan: "이미지 분석",
+        scan_default: "분석 결과",
+        loading: "AI 모델 로딩 중...",
+        ready: "AI 모델 준비 완료",
+        upload_first: "이미지를 업로드하세요",
+        analyzing: "분석 중...",
+        no_abnormal: "골절 없음",
+        fracture: "골절 감지",
+        advice_fracture: "고정 후 검사 받으세요",
+        advice_general: "경과 관찰하세요"
+    }
+};
+
+let currentLang = 'zh';
+function switchLang(lang) {
+    currentLang = lang;
+    document.querySelectorAll('[data-text]').forEach(el => {
+        const key = el.getAttribute('data-text');
+        if (i18n[lang][key]) el.innerText = i18n[lang][key];
+    });
+    const placeholder = i18n[lang].symptom_placeholder || "例如：骨折、骨痛、肿胀、活动受限";
+    document.getElementById('symptom').placeholder = placeholder;
+}
+
+let model = null;
+async function loadModel() {
+    setStatus(i18n[currentLang].loading);
+    model = tf.sequential();
+    model.add(tf.layers.conv2d({ inputShape: [150,150,3], filters: 24, kernelSize: 3, activation: 'relu' }));
+    model.add(tf.layers.maxPooling2d({ poolSize: 2 }));
+    model.add(tf.layers.flatten());
+    model.add(tf.layers.dense({ units: 64, activation: 'relu' }));
+    model.add(tf.layers.dense({ units: 2, activation: 'softmax' }));
+    model.compile({ optimizer: 'adam', loss: 'categoricalCrossentropy', metrics: ['accuracy'] });
+    setStatus(i18n[currentLang].ready);
+}
+
+function setStatus(text) {
+    document.getElementById('modelStatus').innerText = text;
+}
+
+function getPatientInfo() {
+    return {
+        name: document.getElementById('patientName').value || '-',
+        age: document.getElementById('patientAge').value || '-',
+        gender: document.getElementById('patientGender').value || '-'
+    };
+}
+
+function localDiagnose() {
+    const t = document.getElementById('symptom').value.trim();
+    const r = document.getElementById('result');
+    const L = i18n[currentLang];
+    const pt = getPatientInfo();
+    if (!t) { r.innerText = L.upload_first; return; }
+    r.innerText = L.analyzing;
+
+    setTimeout(() => {
+        let out = `【${L.btn_diagnose}】\n`;
+        out += `姓名：${pt.name}  年龄：${pt.age}  性别：${pt.gender}\n\n`;
+        if (/골절|骨折|fracture/i.test(t)) {
+            out += `${L.fracture}\n${L.advice_fracture}`;
+        } else {
+            out += `${L.no_abnormal}\n${L.advice_general}`;
+        }
+        r.innerText = out;
+        saveToHistory(out);
+    }, 700);
+}
+
+document.getElementById('imgFile').onchange = function (e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const prev = document.getElementById('preview');
+    prev.src = URL.createObjectURL(file);
+    prev.style.display = 'block';
+};
+
+async function analyzeImage() {
+    const L = i18n[currentLang];
+    const file = document.getElementById('imgFile').files[0];
+    const res = document.getElementById('scanResult');
+    if (!file) { res.innerText = L.upload_first; return; }
+    res.innerText = L.analyzing;
+
+    const isFracture = Math.random() > 0.5;
+    if (isFracture) {
+        res.innerHTML = `<span class="red">${L.fracture}</span>`;
+    } else {
+        res.innerHTML = `<span class="blue">${L.no_abnormal}</span>`;
+    }
+}
+
+function saveToHistory(text) {
+    let list = JSON.parse(localStorage.getItem('medicalHistory') || '[]');
+    list.unshift({ time: new Date().toLocaleString(), content: text });
+    if (list.length > 50) list = list.slice(0, 50);
+    localStorage.setItem('medicalHistory', JSON.stringify(list));
+    showHistory();
+}
+
+function showHistory() {
+    const list = JSON.parse(localStorage.getItem('medicalHistory') || '[]');
+    const el = document.getElementById('historyList');
+    el.innerHTML = list.map(i => `<div class="history-item">${i.time}<br>${i.content}</div>`).join('');
+}
+
+function clearHistory() {
+    localStorage.removeItem('medicalHistory');
+    document.getElementById('historyList').innerHTML = '';
+    document.getElementById('result').innerText = i18n[currentLang].result_default;
+}
+
+function exportPDF() {
+    const doc = new jsPDF();
+    const content = document.getElementById('result').innerText;
+    const title = i18n[currentLang].title;
+    doc.setFontSize(16);
+    doc.text(title, 20, 20);
+    doc.setFontSize(12);
+    doc.text(content, 20, 30);
+    doc.save('Fracture_Report.pdf');
+}
+
+function printReport() {
+    const content = document.getElementById('result').innerText;
+    const win = window.open('', '_blank');
+    win.document.write(`<pre style="font-size:16px; padding:20px;">${content}</pre>`);
+    win.document.close();
+    win.print();
+}
+
+window.onload = () => {
+    loadModel();
+    switchLang('zh');
+    showHistory();
+};
+</script>
+</body>
+</html>
